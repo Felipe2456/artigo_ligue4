@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Ligue 4 - Trabalho de Engenharia</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #000000;
+            margin-top: 50px;
+        }
+        h1 { color: #fafafa; }
+        #status {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #d32f2f; /* Começa com a cor do Jogador 1 */
+        }
+        #board {
+            display: grid;
+            grid-template-columns: repeat(7, 60px);
+            grid-template-rows: repeat(6, 60px);
+            gap: 10px;
+            background-color: #1976d2;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        .cell {
+            width: 60px;
+            height: 60px;
+            background-color: white;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .player1 { background-color: #d32f2f; } /* Vermelho */
+        .player2 { background-color: #fbc02d; } /* Amarelo */
+        button {
+            margin-top: 20px;
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            background-color: #333;
+            color: white;
+            border: none;
+            border-radius: 5px;
+        }
+        button:hover { background-color: #555; }
+    </style>
+</head>
+<body>
+
+    <h1>Ligue 4</h1>
+    <div id="status">Vez do Jogador 1 (Vermelho)</div>
+    <div id="board"></div>
+    <button onclick="resetGame()">Reiniciar Jogo</button>
+
+    <script>
+        const ROWS = 6;
+        const COLS = 7;
+        let board = [];
+        let currentPlayer = 1;
+        let gameActive = true;
+
+        const boardElement = document.getElementById('board');
+        const statusElement = document.getElementById('status');
+
+        // Inicializa a matriz e o tabuleiro na tela
+        function initGame() {
+            board = [];
+            boardElement.innerHTML = '';
+            currentPlayer = 1;
+            gameActive = true;
+            updateStatus();
+
+            for (let r = 0; r < ROWS; r++) {
+                let row = [];
+                for (let c = 0; c < COLS; c++) {
+                    row.push(0);
+                    const cell = document.createElement('div');
+                    cell.classList.add('cell');
+                    cell.dataset.row = r;
+                    cell.dataset.col = c;
+                    cell.addEventListener('click', () => handleDrop(c));
+                    boardElement.appendChild(cell);
+                }
+                board.push(row);
+            }
+        }
+
+        // Lida com o clique na coluna e aplica a "gravidade"
+        function handleDrop(col) {
+            if (!gameActive) return;
+
+            // Encontra a linha mais baixa vazia na coluna clicada
+            for (let r = ROWS - 1; r >= 0; r--) {
+                if (board[r][col] === 0) {
+                    board[r][col] = currentPlayer;
+                    updateDOM(r, col);
+                    
+                    if (checkWin(r, col)) {
+                        statusElement.innerText = `Jogador ${currentPlayer} Venceu!`;
+                        statusElement.style.color = currentPlayer === 1 ? '#d32f2f' : '#fbc02d';
+                        gameActive = false;
+                        return;
+                    }
+                    
+                    currentPlayer = currentPlayer === 1 ? 2 : 1;
+                    updateStatus();
+                    return;
+                }
+            }
+        }
+
+        // Atualiza a cor da célula no HTML
+        function updateDOM(row, col) {
+            const index = row * COLS + col;
+            const cell = boardElement.children[index];
+            cell.classList.add(currentPlayer === 1 ? 'player1' : 'player2');
+        }
+
+        // Atualiza o texto de quem é a vez
+        function updateStatus() {
+            statusElement.innerText = `Vez do Jogador ${currentPlayer} (${currentPlayer === 1 ? 'Vermelho' : 'Amarelo'})`;
+            statusElement.style.color = currentPlayer === 1 ? '#d32f2f' : '#fbc02d';
+        }
+
+        // Algoritmo para verificar 4 fichas consecutivas
+        function checkWin(row, col) {
+            return checkDirection(row, col, 1, 0) || // Horizontal
+                   checkDirection(row, col, 0, 1) || // Vertical
+                   checkDirection(row, col, 1, 1) || // Diagonal \
+                   checkDirection(row, col, 1, -1);  // Diagonal /
+        }
+
+        function checkDirection(row, col, rowDir, colDir) {
+            let count = 1;
+            // Verifica num sentido
+            let r = row + rowDir;
+            let c = col + colDir;
+            while (r >= 0 && r < ROWS && c >= 0 && c < COLS && board[r][c] === currentPlayer) {
+                count++;
+                r += rowDir;
+                c += colDir;
+            }
+            // Verifica no sentido oposto
+            r = row - rowDir;
+            c = col - colDir;
+            while (r >= 0 && r < ROWS && c >= 0 && c < COLS && board[r][c] === currentPlayer) {
+                count++;
+                r -= rowDir;
+                c -= colDir;
+            }
+            return count >= 4;
+        }
+
+        function resetGame() {
+            initGame();
+        }
+
+        // Inicia o jogo ao carregar a página
+        initGame();
+    </script>
+</body>
+</html>
